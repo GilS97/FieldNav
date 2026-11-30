@@ -46,9 +46,11 @@ struct MissionResult {
     bool reached_end{false};  // le robot est arrivé au bout du rang
     bool off_row{false};      // arrêt pour sortie de rang
     std::size_t telemetry_samples{0};
-    long gps_used{0};                // mesures GPS reçues et utilisées par la fusion
-    long gps_rejected{0};            // mesures GPS reçues mais rejetées par le portillon (gps_gate)
-    double gps_sigma_estimated{0.0}; // m, σ̂ appris par le portillon en fin de mission (0 sans)
+    // Mesures GPS reçues : utilisées par la fusion, ou rejetées par le portillon (gps_gate).
+    long gps_used{0};
+    long gps_rejected{0};
+    // σ̂ appris par le portillon en fin de mission (m) ; 0 sans portillon.
+    double gps_sigma_estimated{0.0};
 
     // Code retour de fieldnav_run : 0 ok, 1 sortie de rang (2 = erreur de config, géré avant).
     [[nodiscard]] int exitCode() const noexcept { return off_row ? 1 : 0; }
