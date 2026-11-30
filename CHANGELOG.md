@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `fieldnav_run --speed` (vitesse d'avance, 0,6 m/s au plus).
 - `scripts/tune.py` (recherche en grille α × lookahead × vitesse, seeds d'entraînement et de
   test séparées) et `scripts/plot_tuning.py` (figures du réglage).
+- Rejet des mesures GPS aberrantes : `estimation::InnovationGate` (σ̂ de l'innovation appris en
+  ligne, rejet au-delà de 3σ̂), `fieldnav_run --gps-gate on`, désactivé par défaut.
+- Sauts GPS (multitrajets de 3 à 10 m) dans `GpsSim`, `fieldnav_run --gps-multipath P`, 0 par
+  défaut ; générateur à part, mesures de la v0.1.0 inchangées.
+- `scripts/eval_gate.py` : avec 10 % de sauts, médiane 19,3 → 16,2 cm sur les 30 seeds de test
+  (ADR 0005, « Rejet des mesures GPS aberrantes »).
 
 ### Modifié
 

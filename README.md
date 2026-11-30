@@ -42,6 +42,14 @@ aléatoire de 0,02 m/√s, soit ≈ 26 cm d'écart-type au bout des 170 s du ran
 aucun filtre ne peut l'observer. Analyse complète et protocole de réglage
 (`scripts/tune.py`) dans l'ADR 0005.
 
+**Mesures GPS aberrantes.** Avec des sauts GPS de 3 à 10 m (multitrajets,
+`--gps-multipath 0.1`), le rejet des mesures dont l'écart à l'odométrie dépasse 3σ̂
+(`--gps-gate on`, σ̂ appris en ligne) ramène la médiane de 19,3 à 16,2 cm sur les 30 seeds de
+test (`scripts/eval_gate.py`). Sans sauts, il n'apporte rien de significatif ; il est désactivé
+par défaut.
+
+![Rejet des mesures GPS aberrantes selon le taux de sauts, 30 seeds de test](docs/img/gate_multipath.png)
+
 ## Démarrage rapide
 
 Prérequis : CMake ≥ 3.20, Ninja, un compilateur C++20 (gcc 11+ ou clang 14+ ; sous Windows,

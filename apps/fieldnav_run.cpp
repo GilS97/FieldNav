@@ -42,6 +42,8 @@ void usage() {
                 "  --gps-sigma M             bruit GPS en m (défaut : 1.0)\n"
                 "  --gps-loss P              taux de pertes GPS, 0 à 1 (défaut : 0.2)\n"
                 "  --gps-outage T1,T2        trou GNSS entre T1 et T2 s (défaut : aucun)\n"
+                "  --gps-multipath P         probabilité d'un saut GPS de 3 à 10 m (défaut : 0)\n"
+                "  --gps-gate on|off         rejet des mesures GPS aberrantes (défaut : off)\n"
                 "  --lookahead M             distance visée du pure pursuit (défaut : 0.6)\n"
                 "  --alpha A                 gain de la fusion (défaut : 0.01)\n"
                 "  --speed V                 vitesse d'avance en m/s (défaut : 0.3, max 0.6)\n"
@@ -107,6 +109,13 @@ fm::MissionConfig parse(int argc, char** argv) {
             }
             cfg.gps.outage_start = toNumber(opt, val.substr(0, comma));
             cfg.gps.outage_end = toNumber(opt, val.substr(comma + 1));
+        } else if (opt == "--gps-multipath") {
+            cfg.gps.p_multipath = toNumber(opt, val);
+        } else if (opt == "--gps-gate") {
+            if (val != "on" && val != "off") {
+                throw std::invalid_argument("--gps-gate : on ou off, reçu « " + val + " »");
+            }
+            cfg.gps_gate = val == "on";
         } else if (opt == "--lookahead") {
             cfg.lookahead = toNumber(opt, val);
         } else if (opt == "--alpha") {
@@ -140,8 +149,9 @@ fm::MissionConfig parse(int argc, char** argv) {
             std::string(FIELDNAV_DATA_DIR) + "/reference_" + base.substr(4) + ".csv";
     }
     if (cfg.gps.p_loss < 0.0 || cfg.gps.p_loss > 1.0 || cfg.gps.sigma_noise < 0.0 ||
-        cfg.lookahead <= 0.0 || cfg.alpha < 0.0 || cfg.alpha > 1.0 || cfg.max_duration <= 0.0 ||
-        cfg.v_des <= 0.0 || cfg.v_des > 0.6) {
+        cfg.gps.p_multipath < 0.0 || cfg.gps.p_multipath > 1.0 || cfg.lookahead <= 0.0 ||
+        cfg.alpha < 0.0 || cfg.alpha > 1.0 || cfg.max_duration <= 0.0 || cfg.v_des <= 0.0 ||
+        cfg.v_des > 0.6) {
         throw std::invalid_argument("valeur hors limites (voir --help)");
     }
     return cfg;
@@ -177,6 +187,10 @@ int main(int argc, char** argv) {
                 r.reached_end ? " (bout du rang atteint)" : "");
     std::printf("  erreur latérale RMS : %.3f m (max %.3f m)\n", r.rms_lateral, r.max_lateral);
     std::printf("  erreur de l'estimée : %.3f m (RMS de position)\n", r.rms_estimate);
+    if (cfg.gps_gate) {
+        std::printf("  mesures GPS         : %ld utilisées, %ld rejetées (σ̂ appris %.2f m)\n",
+                    r.gps_used, r.gps_rejected, r.gps_sigma_estimated);
+    }
     if (!cfg.telemetry_file.empty()) {
         std::printf("  télémétrie          : %s (%zu lignes)\n", cfg.telemetry_file.c_str(),
                     r.telemetry_samples);

@@ -97,6 +97,42 @@ TEST(Mission, WritesTelemetryAtTenHertz) {
     EXPECT_EQ(countLines(c.telemetry_file), 51); // en-tête + 50 lignes
 }
 
+TEST(Mission, WithoutGateEveryFixIsUsed) {
+    auto c = baseConfig(fm::PoseSource::Fusion);
+    c.max_duration = 30.0;
+    const auto r = fm::runMission(c);
+    EXPECT_GT(r.gps_used, 100); // 30 s × 5 Hz × 80 % ≈ 120
+    EXPECT_EQ(r.gps_rejected, 0);
+    EXPECT_DOUBLE_EQ(r.gps_sigma_estimated, 0.0);
+}
+
+TEST(Mission, GateRejectsFewFixesOfAGaussianGps) {
+    // Sans sauts, le GPS est gaussien : le portillon ne doit rejeter que ≈ 1 % des mesures
+    // (exp(−4,5)), et apprendre σ̂ ≈ σ = 1 m (+ l'erreur de l'estimée, de l'ordre du dm).
+    auto c = baseConfig(fm::PoseSource::Fusion);
+    c.max_duration = 60.0;
+    c.gps_gate = true;
+    const auto r = fm::runMission(c);
+    const auto total = static_cast<double>(r.gps_used + r.gps_rejected);
+    EXPECT_GT(total, 200.0);
+    EXPECT_LT(static_cast<double>(r.gps_rejected), 0.04 * total);
+    EXPECT_NEAR(r.gps_sigma_estimated, 1.0, 0.25);
+}
+
+TEST(Mission, GateRejectsMultipathJumps) {
+    // 10 % de sauts de 3 à 10 m : le portillon en rejette la plupart (les sauts de 3 m, à la
+    // limite du seuil 3σ̂, peuvent passer), et σ̂ reste proche du bruit gaussien.
+    auto c = baseConfig(fm::PoseSource::Fusion);
+    c.max_duration = 60.0;
+    c.gps.p_multipath = 0.1;
+    c.gps_gate = true;
+    const auto r = fm::runMission(c);
+    const auto total = static_cast<double>(r.gps_used + r.gps_rejected);
+    EXPECT_GT(static_cast<double>(r.gps_rejected), 0.05 * total);
+    EXPECT_LT(static_cast<double>(r.gps_rejected), 0.15 * total);
+    EXPECT_LT(r.gps_sigma_estimated, 1.6);
+}
+
 TEST(Mission, MissingSceneThrows) {
     auto c = baseConfig(fm::PoseSource::Truth);
     c.scene_file = "n_existe_pas.xml";

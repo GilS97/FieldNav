@@ -120,3 +120,30 @@ centile ; mesure finale sur 30 seeds **jamais vues** (200 à 229).
   d'intégration des capteurs), l'erreur de position de la fusion passe de 0,28 à 0,59 m : à
   revoir pour le rang courbe.
 - La seed 115 sort du rang quelle que soit la configuration : le biais du GPS reste le plancher.
+
+## Rejet des mesures GPS aberrantes (30 novembre 2026)
+
+**Idée.** Comparer chaque mesure GPS à la position prédite par l'odométrie (l'innovation),
+apprendre en ligne l'écart-type σ̂ de cette innovation, et rejeter la mesure si son innovation
+dépasse 3σ̂ (`estimation::InnovationGate`, `fieldnav_run --gps-gate on`). Pour l'évaluer, le
+GPS simulé peut produire des sauts de 3 à 10 m (multitrajets, `--gps-multipath P`).
+
+**Mesure** (`scripts/eval_gate.py`, 30 seeds de test 200 à 229, réglage par défaut ; même seed =
+mêmes mesures GPS avec et sans portillon, comparaison appariée) :
+
+| Sauts | Médiane sans portillon | Médiane avec | Seeds améliorées | Sorties de rang (sans → avec) |
+|---|---|---|---|---|
+| 0 % | 16,7 cm | 15,9 cm | 17/30 | 1 → 1 |
+| 5 % | 18,9 cm | 16,2 cm | 19/30 | 2 → 1 |
+| 10 % | 19,3 cm | 16,2 cm | 21/30 | 2 → 0 |
+| 20 % | 23,8 cm | 17,8 cm | 21/30 | 2 → 2 |
+
+**Lecture.** Avec des sauts, le portillon rend la fusion presque insensible à leur taux (médiane
+16 à 18 cm au lieu de 19 à 24 cm). 21 seeds améliorées sur 30 : un test du signe donne p ≈ 0,02,
+le gain n'est pas un effet du hasard. Sans sauts, le gain (0,8 cm, 17/30, p ≈ 0,3) n'est pas
+significatif : le GPS gaussien n'a presque pas d'aberrants à rejeter. Le portillon ne touche pas
+au biais lent du GPS, qui reste le plancher.
+
+**Décision.** Le portillon reste désactivé par défaut tant que le GPS par défaut n'a pas de sauts
+(la mission par défaut reste celle de la v0.1.0). Il sera activé sur le banc réel de janvier,
+dont le GPS aura de vrais multitrajets.
