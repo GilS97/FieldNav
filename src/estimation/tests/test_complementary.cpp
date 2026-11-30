@@ -9,7 +9,7 @@ using fieldnav::sensors::GpsFix;
 
 TEST(ComplementaryFuser, DefaultAlphaIsDocumentedValue) {
     const est::ComplementaryFuser f;
-    EXPECT_DOUBLE_EQ(f.alpha(), 0.05);
+    EXPECT_DOUBLE_EQ(f.alpha(), 0.01); // réglage du 30 nov. 2026 (scripts/tune.py)
 }
 
 TEST(ComplementaryFuser, NoGpsEqualsOdometry) {

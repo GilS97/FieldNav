@@ -26,9 +26,10 @@ struct MissionConfig {
     std::uint32_t seed{42};
     double max_duration{300.0}; // s ; la mission s'arrête avant si le robot atteint le bout du rang
     sensors::GpsParams gps{};   // σ 1 m, 20 % de pertes, 5 Hz ; trou GNSS désactivé par défaut
-    double lookahead{0.8};      // m, pure pursuit
-    double v_des{0.3};          // m/s
-    double alpha{0.05};         // gain de la fusion complémentaire
+    // Défauts réglés le 30 nov. 2026 par scripts/tune.py (voir complementary.hpp, ADR 0005).
+    double lookahead{0.6};      // m, pure pursuit
+    double v_des{0.3};          // m/s ; 0,45 et 0,6 font plus de sorties de rang
+    double alpha{0.01};         // gain de la fusion complémentaire
     double off_row_limit{0.75}; // m : |erreur latérale vraie| au-delà = sortie de rang (code 1)
     std::string telemetry_file; // vide = pas de télémétrie ; .csv ou .jsonl
 };

@@ -5,8 +5,9 @@ bruitée et GPS bruité fusionnés, pilotage par pure pursuit, télémétrie dan
 
 ![Le robot suit le rang dans la simulation MuJoCo](docs/img/fieldnav.gif)
 
-*Run réel (seed 42, accéléré ×7) : châssis LAFVIN 4WD simulé dans MuJoCo, rang droit de 50 m,
-GPS σ = 1 m avec 20 % de mesures perdues et un trou GNSS de 10 s au milieu du rang.*
+*Run réel (seed 42, accéléré ×7, réglage de la v0.1.0) : châssis LAFVIN 4WD simulé dans MuJoCo,
+rang droit de 50 m, GPS σ = 1 m avec 20 % de mesures perdues et un trou GNSS de 10 s au milieu du
+rang.*
 
 ![C++17/20](https://img.shields.io/badge/C%2B%2B-17%20%2F%2020-blue.svg)
 ![MuJoCo 3.16](https://img.shields.io/badge/MuJoCo-3.16-green.svg)
@@ -17,23 +18,29 @@ thèse. Les décisions sont tracées dans [docs/decisions/](docs/decisions/).
 
 ## Résultats
 
-Rang droit de 50 m, GPS σ = 1 m, 20 % de pertes, trou GNSS de 10 s (80 à 90 s), seed 42 :
+Rang droit de 50 m, GPS σ = 1 m, 20 % de pertes, trou GNSS de 10 s (80 à 90 s), réglage par
+défaut (α = 0,01, lookahead 0,6 m, 0,3 m/s), seed 42 :
 
 | Pose donnée au pilote | Distance parcourue | Erreur latérale RMS | Erreur latérale max |
 |---|---|---|---|
 | vérité terrain (référence) | 49,95 m, bout du rang | 0,0 cm | 0,0 cm |
 | odométrie seule | **43,7 m, sortie de rang** | 34,8 cm | 75 cm |
-| **fusion odométrie + GPS** | 49,95 m, bout du rang | **14,4 cm** | 30,9 cm |
+| **fusion odométrie + GPS** | 49,95 m, bout du rang | **19,0 cm** | 30,6 cm |
 
 ![Erreur latérale selon la pose donnée au pilote](docs/img/compare_lateral.png)
 
-**Sur 11 seeds** (1 à 10 et 42), la fusion termine le rang sans en sortir dans **11 cas sur 11**
-(erreur max ≤ 54 cm, limite 75 cm). Son erreur latérale RMS va de 13,0 à 30,8 cm, **médiane
-18,1 cm** : l'objectif fixé par l'[ADR 0005](docs/decisions/0005-feature-cible.md) (RMS < 15 cm)
-n'est atteint que pour 3 seeds sur 11. Il est conservé tel quel. Le plancher vient du **biais du
-GPS** (marche aléatoire de 0,02 m/√s, soit ≈ 26 cm en moyenne sur 170 s) : le GPS étant le seul
-capteur absolu, aucun filtre ne peut l'observer. Analyse complète dans la section « Résultat
-mesuré » de l'ADR 0005.
+Une seed seule ne dit pas grand-chose : d'une seed à l'autre, l'erreur de la fusion va de 9 à
+46 cm. **Sur 30 seeds jamais utilisées pendant le réglage** (200 à 229), la médiane de l'erreur
+latérale RMS est de **16,7 cm** (11 seeds sur 30 sous 15 cm, 1 sortie de rang), contre 22,1 cm
+avec le réglage de la v0.1.0 (α = 0,05, lookahead 0,8 m).
+
+![Réglage de la v0.1.0 contre réglage actuel, 30 seeds de test](docs/img/tuning_test.png)
+
+L'objectif fixé par l'[ADR 0005](docs/decisions/0005-feature-cible.md) (RMS < 15 cm) **n'est pas
+atteint en médiane**. Il est conservé tel quel. Le plancher vient du **biais du GPS** (marche
+aléatoire de 0,02 m/√s, soit ≈ 26 cm d'écart-type au bout des 170 s du rang) : le GPS étant le seul capteur absolu,
+aucun filtre ne peut l'observer. Analyse complète et protocole de réglage
+(`scripts/tune.py`) dans l'ADR 0005.
 
 ## Démarrage rapide
 
@@ -83,7 +90,7 @@ Options de `fieldnav_run` : `--help`. Codes retour : 0 ok, 1 sortie de rang, 2 c
                  │                            pertes 20 %, trou GNSS)
      odometry::wheelsToTwist → (v, ω)                    │
                  │                                       │
-     odometry::DiffDriveOdometry (Euler) ──► estimation::ComplementaryFuser (α = 0,05)
+     odometry::DiffDriveOdometry (Euler) ──► estimation::ComplementaryFuser (α = 0,01)
                                                          │ pose estimée
                                    path::Path (erreur latérale, lookahead)
                                                          │

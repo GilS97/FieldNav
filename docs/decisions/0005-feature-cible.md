@@ -5,6 +5,8 @@
 Accepté — 1er novembre 2026 (planning recalé d'une semaine le même jour)
 Amendé — 27 novembre 2026 : livrable recalé au 1er décembre ; résultat mesuré de la métrique
 (section « Résultat mesuré »).
+Amendé — 30 novembre 2026 : valeurs par défaut réglées (α = 0,01, lookahead 0,6 m), section
+« Réglage des hyperparamètres ».
 
 ## Contexte
 
@@ -85,3 +87,36 @@ plancher (12 à 21 cm selon la seed).
 du taux de pertes, de la durée du trou **et de l'intensité du biais**, sur un nombre de seeds
 suffisant pour donner médiane et dispersion. Le chiffre du mémoire sera une distribution, pas une
 seed.
+
+## Réglage des hyperparamètres (30 novembre 2026)
+
+**Protocole** (`scripts/tune.py`, mêmes conditions que la métrique, trou GNSS de 10 s au milieu
+du rang) : grille α ∈ {0,01 ; 0,02 ; 0,03 ; 0,05 ; 0,08 ; 0,12} × lookahead ∈ {0,6 ; 0,8 ; 1,2 ;
+1,6 ; 2,0 m} × vitesse ∈ {0,3 ; 0,45 ; 0,6 m/s} sur 10 seeds (100 à 109) ; affinage des 6
+meilleures sur 30 seeds (100 à 129) ; classement par sorties de rang, puis médiane, puis 90e
+centile ; mesure finale sur 30 seeds **jamais vues** (200 à 229).
+
+| 30 seeds de test | Médiane RMS | 90e centile | Sous 15 cm | Sorties de rang |
+|---|---|---|---|---|
+| v0.1.0 (α 0,05, L 0,8 m, 0,3 m/s) | 22,1 cm | 36,4 cm | 3 | 3 |
+| réglé (α 0,01, L 0,6 m, 0,3 m/s) | **16,7 cm** | 30,2 cm | 11 | 1 |
+
+**Décision.** α = 0,01 et lookahead 0,6 m deviennent les valeurs par défaut ; la vitesse reste
+0,3 m/s.
+
+- α domine : le bruit GPS recopié dans l'estimée vaut σ·√(α/(2−α)), soit ≈ 7 cm pour α = 0,01
+  contre 16 cm pour 0,05. Plus bas, l'odométrie dérive trop entre deux corrections (médiane sur
+  les seeds d'entraînement 100 à 129 : 12,8 cm pour 0,01 ; 14,3 cm pour 0,0075 ; 15,2 cm pour
+  0,005 ; 15,8 cm pour 0,003).
+- Le lookahead change la médiane de ±1 cm sur le rang droit : l'erreur vient de l'estimée.
+- 0,45 et 0,6 m/s font plus de sorties de rang (11 sur 50 à 0,6 m/s avec α = 0,01).
+
+**Limites, à dire dans le mémoire.**
+
+- L'écart d'une seed à l'autre (9 à 46 cm) est grand devant le gain. Sur les 11 seeds du
+  27 novembre (1 à 10 et 42), la médiane passe de 18,1 à 18,9 cm : le gain ne se voit pas sur un
+  si petit échantillon. Seul l'échantillon de 30 seeds jamais vues fait foi. Seed 42 : 14,4 → 19,0 cm.
+- α = 0,01 est réglé pour le rang droit. Sur un parcours en virages permanents (test
+  d'intégration des capteurs), l'erreur de position de la fusion passe de 0,28 à 0,59 m : à
+  revoir pour le rang courbe.
+- La seed 115 sort du rang quelle que soit la configuration : le biais du GPS reste le plancher.

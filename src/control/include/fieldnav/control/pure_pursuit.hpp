@@ -17,7 +17,9 @@ struct Cmd {
 struct PurePursuitParams {
     // Distance du point visé (m) : LE réglage du pure pursuit. Petit = réactif mais oscille ;
     // grand = lisse mais coupe les virages. Valeur retenue à noter dans le journal (CLAUDE.md).
-    double lookahead{0.8};
+    // 0,6 m depuis le réglage du 30 nov. 2026 (scripts/tune.py, avant : 0,8 m). Effet faible
+    // sur le rang droit (±1 cm de 0,6 à 2 m) : l'erreur vient de l'estimée, pas du contrôleur.
+    double lookahead{0.6};
     double v_des{0.3}; // vitesse d'avance voulue (m/s), < 0,64 m/s (moteurs TT à vide)
     double w_max{1.5}; // saturation de ω (rad/s)
 };

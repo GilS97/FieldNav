@@ -42,8 +42,9 @@ void usage() {
                 "  --gps-sigma M             bruit GPS en m (défaut : 1.0)\n"
                 "  --gps-loss P              taux de pertes GPS, 0 à 1 (défaut : 0.2)\n"
                 "  --gps-outage T1,T2        trou GNSS entre T1 et T2 s (défaut : aucun)\n"
-                "  --lookahead M             distance visée du pure pursuit (défaut : 0.8)\n"
-                "  --alpha A                 gain de la fusion (défaut : 0.05)\n"
+                "  --lookahead M             distance visée du pure pursuit (défaut : 0.6)\n"
+                "  --alpha A                 gain de la fusion (défaut : 0.01)\n"
+                "  --speed V                 vitesse d'avance en m/s (défaut : 0.3, max 0.6)\n"
                 "  --out FICHIER             télémétrie .csv ou .jsonl (défaut : aucune)\n"
                 "Codes retour : 0 ok, 1 sortie de rang, 2 erreur de configuration.\n");
 }
@@ -110,6 +111,8 @@ fm::MissionConfig parse(int argc, char** argv) {
             cfg.lookahead = toNumber(opt, val);
         } else if (opt == "--alpha") {
             cfg.alpha = toNumber(opt, val);
+        } else if (opt == "--speed") {
+            cfg.v_des = toNumber(opt, val);
         } else if (opt == "--out") {
             cfg.telemetry_file = val;
         } else {
@@ -137,7 +140,8 @@ fm::MissionConfig parse(int argc, char** argv) {
             std::string(FIELDNAV_DATA_DIR) + "/reference_" + base.substr(4) + ".csv";
     }
     if (cfg.gps.p_loss < 0.0 || cfg.gps.p_loss > 1.0 || cfg.gps.sigma_noise < 0.0 ||
-        cfg.lookahead <= 0.0 || cfg.alpha < 0.0 || cfg.alpha > 1.0 || cfg.max_duration <= 0.0) {
+        cfg.lookahead <= 0.0 || cfg.alpha < 0.0 || cfg.alpha > 1.0 || cfg.max_duration <= 0.0 ||
+        cfg.v_des <= 0.0 || cfg.v_des > 0.6) {
         throw std::invalid_argument("valeur hors limites (voir --help)");
     }
     return cfg;

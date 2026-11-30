@@ -90,7 +90,11 @@ TEST(FusionInSim, FusionBeatsOdometryAndGpsAlone) {
     ASSERT_TRUE(std::isfinite(r.fusion));
     EXPECT_LT(r.fusion, r.odo); // critère de fini de la tâche
     EXPECT_LT(r.fusion, r.gps);
-    EXPECT_LT(r.fusion, 0.5); // mesuré le 9 nov. 2026 : 0,28 m
+    // Mesuré le 9 nov. 2026 avec α = 0,05 : 0,28 m. Avec α = 0,01 (défaut depuis le 30 nov.) :
+    // 0,59 m. Compromis assumé : α = 0,01 est réglé pour le rang droit, où l'odométrie dérive peu ;
+    // sur ce parcours en virages permanents, elle dérive plus vite et un α plus grand suit mieux.
+    // À revoir pour le rang courbe et le demi-tour (α adapté à la situation, piste de décembre).
+    EXPECT_LT(r.fusion, 0.7);
 }
 
 TEST(FusionInSim, SameSeedSameRms) {

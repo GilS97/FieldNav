@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Ajouté
+
+- `fieldnav_run --speed` (vitesse d'avance, 0,6 m/s au plus).
+- `scripts/tune.py` (recherche en grille α × lookahead × vitesse, seeds d'entraînement et de
+  test séparées) et `scripts/plot_tuning.py` (figures du réglage).
+
+### Modifié
+
+- Valeurs par défaut réglées : α = 0,01 (au lieu de 0,05), lookahead 0,6 m (au lieu de 0,8 m).
+  Sur 30 seeds de test : médiane de l'erreur latérale RMS 22,1 → 16,7 cm, sorties de rang 3 → 1.
+  Contrepartie : sur un parcours en virages permanents, l'erreur de position de la fusion passe
+  de 0,28 à 0,59 m (seed 42).
+
+### Corrigé
+
+- `extendedPath` : garde contre une référence de moins de 2 points (avertissement
+  `-Wnull-dereference` du build release).
+
 ## [0.1.0] - 2026-12-01
 
 Premier livrable : le robot suit un rang de culture en boucle fermée à partir d'une pose estimée
