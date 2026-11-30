@@ -15,6 +15,8 @@ if(FIELDNAV_BUILD_TESTS)
     add_test(NAME apps.fieldnav_run_short COMMAND fieldnav_run --duration 5)
     add_test(NAME apps.fieldnav_run_bad_option COMMAND fieldnav_run --pose-source gps)
     set_tests_properties(apps.fieldnav_run_bad_option PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME apps.fieldnav_run_bad_gate COMMAND fieldnav_run --gps-gate oui)
+    set_tests_properties(apps.fieldnav_run_bad_gate PROPERTIES WILL_FAIL TRUE)
     if(FIELDNAV_ENABLE_SANITIZERS)
         set_tests_properties(apps.fieldnav_run_short PROPERTIES
             ENVIRONMENT "LSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/src/sim/tests/lsan.supp"

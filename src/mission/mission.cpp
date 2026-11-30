@@ -17,9 +17,14 @@
 //    (oscillation de ±40 cm dans les 4 dernières secondes, vue sur les figures du 27 nov.).
 //    Le contrôleur suit donc le rang prolongé en ligne droite de lookahead + 1 m ; l'erreur
 //    latérale et la fin de mission, elles, se mesurent sur le vrai rang.
+// 5. Portillon (gps_gate) DEVANT la fusion, dans la mission, et pas dans ComplementaryFuser :
+//    la fusion reste « corrige d'une fraction α » (testée seule), le portillon reste « accepte
+//    ou rejette une innovation » (testé seul). L'innovation est calculée sur l'estimée PRÉDITE
+//    (après predict() du même pas), juste avant correct().
 #include <cmath>
 #include <fieldnav/control/pure_pursuit.hpp>
 #include <fieldnav/estimation/complementary.hpp>
+#include <fieldnav/estimation/innovation_gate.hpp>
 #include <fieldnav/mission/mission.hpp>
 #include <fieldnav/odometry/kinematics.hpp>
 #include <fieldnav/odometry/odometry.hpp>
@@ -99,6 +104,9 @@ MissionResult runMission(const MissionConfig& cfg) {
     sensors::GpsSim gps(cfg.seed + 2, cfg.gps);
     odometry::DiffDriveOdometry odom;
     estimation::ComplementaryFuser fusion(cfg.alpha);
+    estimation::GateParams gate_params;
+    gate_params.sigma_init = cfg.gps.sigma_noise > 0.0 ? cfg.gps.sigma_noise : 1.0;
+    estimation::InnovationGate gate(gate_params);
 
     control::PurePursuitParams pp;
     pp.lookahead = cfg.lookahead;
@@ -143,8 +151,14 @@ MissionResult runMission(const MissionConfig& cfg) {
         fusion.predict(twist.v, twist.w, dt);
         const auto truth = sim.truePose();
         if (const auto fix = gps.update(t, truth.x, truth.y)) {
-            fusion.correct(*fix);
-            fix_since_log = fix;
+            const auto& pred = fusion.estimate();
+            if (!cfg.gps_gate || gate.accept(fix->x - pred.x, fix->y - pred.y)) {
+                fusion.correct(*fix);
+                ++result.gps_used;
+            } else {
+                ++result.gps_rejected;
+            }
+            fix_since_log = fix; // la télémétrie garde la mesure brute, rejetée ou non
         }
 
         // Mesures de performance sur la vérité.
@@ -193,6 +207,7 @@ MissionResult runMission(const MissionConfig& cfg) {
     const double count = static_cast<double>(n > 0 ? n : 1);
     result.rms_lateral = std::sqrt(sum_lat2 / count);
     result.rms_estimate = std::sqrt(sum_est2 / count);
+    result.gps_sigma_estimated = cfg.gps_gate ? gate.sigma() : 0.0;
     if (writer) {
         result.telemetry_samples = writer->samples();
         writer->close();

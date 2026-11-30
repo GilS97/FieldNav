@@ -27,9 +27,12 @@ struct MissionConfig {
     double max_duration{300.0}; // s ; la mission s'arrête avant si le robot atteint le bout du rang
     sensors::GpsParams gps{};   // σ 1 m, 20 % de pertes, 5 Hz ; trou GNSS désactivé par défaut
     // Défauts réglés le 30 nov. 2026 par scripts/tune.py (voir complementary.hpp, ADR 0005).
-    double lookahead{0.6};      // m, pure pursuit
-    double v_des{0.3};          // m/s ; 0,45 et 0,6 font plus de sorties de rang
-    double alpha{0.01};         // gain de la fusion complémentaire
+    double lookahead{0.6}; // m, pure pursuit
+    double v_des{0.3};     // m/s ; 0,45 et 0,6 font plus de sorties de rang
+    double alpha{0.01};    // gain de la fusion complémentaire
+    // Rejet des mesures GPS aberrantes (estimation::InnovationGate, k = 3, σ̂ de départ =
+    // gps.sigma_noise). Désactivé par défaut : la mission reste celle de la v0.1.0.
+    bool gps_gate{false};
     double off_row_limit{0.75}; // m : |erreur latérale vraie| au-delà = sortie de rang (code 1)
     std::string telemetry_file; // vide = pas de télémétrie ; .csv ou .jsonl
 };
@@ -43,6 +46,9 @@ struct MissionResult {
     bool reached_end{false};  // le robot est arrivé au bout du rang
     bool off_row{false};      // arrêt pour sortie de rang
     std::size_t telemetry_samples{0};
+    long gps_used{0};                // mesures GPS reçues et utilisées par la fusion
+    long gps_rejected{0};            // mesures GPS reçues mais rejetées par le portillon (gps_gate)
+    double gps_sigma_estimated{0.0}; // m, σ̂ appris par le portillon en fin de mission (0 sans)
 
     // Code retour de fieldnav_run : 0 ok, 1 sortie de rang (2 = erreur de config, géré avant).
     [[nodiscard]] int exitCode() const noexcept { return off_row ? 1 : 0; }
