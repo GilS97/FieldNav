@@ -17,7 +17,7 @@ jobs:
     name: build / ${{ matrix.compiler }} / ${{ matrix.build_type }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install build tools
         run: |
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-24.04
     name: sanitizers (ASan + UBSan)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install build tools
         run: |
@@ -78,7 +78,7 @@ jobs:
     runs-on: ubuntu-24.04
     name: clang-format check
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Version épinglée, la même que dans scripts/requirements.txt (.venv local, utilisée par
       # VS Code) : deux versions de clang-format ne formatent pas toujours pareil (PR #21).
