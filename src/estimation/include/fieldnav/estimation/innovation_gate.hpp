@@ -11,14 +11,9 @@
 //     dérive lente de l'odométrie, et rien ne permet de séparer l'un de l'autre sans une
 //     troisième source absolue (station de base, détection du rang).
 //
-// ─── À CODER (Gil) ─────────────────────────────────────────────────────────────────────────────
-// Une seule fonction : InnovationGate::accept(), dans src/estimation/innovation_gate.cpp, à la
-// place du stub marqué TODO(Gil). Tout le reste (constructeur, κ, accesseurs) est écrit.
-// Test qui valide : src/estimation/tests/test_innovation_gate.cpp (9 tests, 8 échouent tant que
-// le stub est là). Commande :
-//   cmake --build --preset debug && ctest --preset debug -R estimation --output-on-failure
+// ─── Les maths ─────────────────────────────────────────────────────────────────────────────────
+// Tests : src/estimation/tests/test_innovation_gate.cpp (9 tests, un par piège au moins).
 //
-// Les maths, à lire avant de coder.
 //   Si le GPS n'a que du bruit gaussien d'écart-type σ par axe, alors r²/σ² = (dx² + dy²)/σ²
 //   suit une loi du χ² à 2 degrés de liberté, et u = r²/2 suit σ²·Exp(1) (loi exponentielle).
 //   Conséquences :
