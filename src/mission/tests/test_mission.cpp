@@ -50,8 +50,9 @@ TEST(Mission, TruthFollowsTheRowPerfectly) {
 
 TEST(Mission, FusionCompletesTheRowWithGnssOutage) {
     // Conditions de la métrique (CLAUDE.md) : GPS σ = 1 m, 20 % de pertes, trou de 10 s au
-    // milieu du rang (≈ 85 s à 0,3 m/s). Mesuré le 27 nov. 2026 (seed 42) : RMS 0,144 m, max 0,309
-    // m.
+    // milieu du rang (≈ 85 s à 0,3 m/s). Seed 42 : RMS 0,144 m (max 0,309 m) le 27 nov. 2026 avec
+    // α = 0,05 ; 0,190 m (max 0,306 m) avec les défauts réglés du 30 nov. (meilleurs en médiane
+    // sur 30 seeds, moins bons sur celle-ci : voir ADR 0005).
     auto c = baseConfig(fm::PoseSource::Fusion);
     c.gps.outage_start = 80.0;
     c.gps.outage_end = 90.0;

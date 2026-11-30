@@ -1,7 +1,8 @@
-# estimation : fusion complémentaire odométrie + GPS.
+# estimation : fusion complémentaire odométrie + GPS, rejet des mesures GPS aberrantes.
 
 add_library(fieldnav_estimation STATIC
     complementary.cpp
+    innovation_gate.cpp
 )
 
 target_include_directories(fieldnav_estimation

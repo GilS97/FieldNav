@@ -60,6 +60,7 @@ TEST(PurePursuit, CurvatureFormulaMatchesGeometry) {
     // α = atan2(−0,2 ; 0,8), L_d = √(0,8² + 0,2²) → ω = v · 2 sin α / L_d.
     auto p = straight();
     fc::PurePursuitParams params;
+    params.lookahead = 0.8; // fixé ici : le test vérifie la formule, pas la valeur par défaut
     const auto c = fc::purePursuit(Pose2D{2.0, 0.2, 0.0}, p, params);
     const double alpha = std::atan2(-0.2, 0.8);
     const double ld = std::hypot(0.8, 0.2);

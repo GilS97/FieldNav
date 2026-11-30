@@ -8,10 +8,16 @@
 
 namespace fieldnav::estimation {
 
-// α par défaut, choisi le 9 nov. 2026 sur la vraie chaîne (GPS σ = 1 m, 5 Hz, 120 s avec virages,
-// 5 seeds) : RMS de position 0,27 à 0,38 m, contre 1,8 à 2,2 m (odométrie) et 1,4 à 1,5 m (GPS).
-// α = 0,1 à 0,3 (première idée de CLAUDE.md) recopie trop de bruit GPS : 0,35 à 0,65 m.
-inline constexpr double kDefaultAlpha = 0.05;
+// α par défaut. Historique :
+// - 9 nov. 2026 : 0,05, choisi sur la chaîne capteurs seule (GPS σ = 1 m, 5 Hz, 120 s, 5 seeds) ;
+//   α = 0,1 à 0,3 (première idée de CLAUDE.md) recopie trop de bruit GPS : 0,35 à 0,65 m.
+// - 30 nov. 2026 : 0,01, réglé en boucle fermée par scripts/tune.py (rang de 50 m, trou GNSS
+//   de 10 s ; réglage sur les seeds 100–129, mesure sur 200–229 jamais vues) : médiane de
+//   l'erreur latérale RMS 22,1 → 16,7 cm. Le bruit GPS recopié vaut σ·√(α/(2−α)) ≈ 7 cm au
+//   lieu de 16 cm ; la constante de temps 1/(α·f) = 20 s reste courte devant la dérive de
+//   l'odométrie. En dessous, l'odométrie dérive et l'erreur remonte (seeds 100–129 : 12,8 cm
+//   pour 0,01, 14,3 cm pour 0,0075, 15,2 cm pour 0,005).
+inline constexpr double kDefaultAlpha = 0.01;
 
 class ComplementaryFuser {
 public:

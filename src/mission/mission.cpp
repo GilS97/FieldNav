@@ -44,6 +44,9 @@ constexpr double kEndTolerance = 0.05;  // m
 // Le rang, prolongé tout droit (direction du dernier segment) de `extra` mètres, un point tous
 // les 10 cm : le point visé par le pure pursuit reste à L_d ≈ lookahead jusqu'au bout.
 path::Path extendedPath(std::vector<path::RefPoint> pts, double extra) {
+    if (pts.size() < 2) {
+        return path::Path(std::move(pts)); // le constructeur de Path signale l'erreur
+    }
     const path::RefPoint a = pts[pts.size() - 2];
     const path::RefPoint b = pts.back();
     const double len = std::hypot(b.x - a.x, b.y - a.y);
