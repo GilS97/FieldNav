@@ -28,6 +28,13 @@ struct GpsParams {
     // Trou GNSS : aucune mesure pour t dans [outage_start, outage_end]. Négatif = pas de trou.
     double outage_start{-1.0};
     double outage_end{-1.0};
+    // Sauts (multitrajets : le signal arrive après un rebond sur une haie, un arbre, un
+    // bâtiment) : avec la probabilité p_multipath, une mesure est décalée d'un vecteur de
+    // direction uniforme et de longueur uniforme dans [multipath_min, multipath_max] m.
+    // 0 par défaut : sans demande explicite, le GPS est exactement celui de la v0.1.0.
+    double p_multipath{0.0};
+    double multipath_min{3.0};
+    double multipath_max{10.0};
 };
 
 class GpsSim {
@@ -49,8 +56,27 @@ private:
     [[nodiscard]] GpsFix measure(double t, double x, double y); // vrai + biais + bruit
     [[nodiscard]] bool isLost();                                // tirage de perte
 
+    // ─── multipath() ─────────────────────────────────────────────────────────────────────────
+    // Renvoie le saut (dx, dy) à ajouter à la mesure : (0, 0) la plupart du temps, un vecteur de
+    // longueur L dans [multipath_min, multipath_max] avec la probabilité p_multipath.
+    // Tests : src/sensors/tests/test_gps_sim.cpp, section « Sauts » (8 tests). Les 2 décisions
+    // non évidentes :
+    //   1. Un générateur À PART (rng_multipath_), pas rng_ : si les sauts tiraient dans rng_,
+    //      activer p_multipath décalerait toute la suite aléatoire, et le bruit, le biais et les
+    //      pertes changeraient aussi. On ne pourrait plus comparer « avec » et « sans » sauts
+    //      sur la même seed. Avec un générateur à part, seuls les sauts diffèrent.
+    //   2. Toujours 3 tirages par échantillon (déclenchement, angle, longueur), saut ou non, et
+    //      même si la mesure est ensuite perdue : la suite des sauts ne dépend que du nombre
+    //      d'échantillons (même règle que pour rng_, voir update()).
+    struct Jump {
+        double dx{0.0};
+        double dy{0.0};
+    };
+    [[nodiscard]] Jump multipath();
+
     GpsParams p_;
     std::mt19937 rng_;
+    std::mt19937 rng_multipath_; // seedé avec seed ^ kMultipathSalt (voir le constructeur)
     std::normal_distribution<double> unit_normal_;        // N(0, 1)
     std::uniform_real_distribution<double> unit_uniform_; // U[0, 1)
     double bias_x_{0.0};
