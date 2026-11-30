@@ -5,10 +5,13 @@ educational purposes, it follows professional standards.
 
 ## Code style
 
-- C/C++ code is auto-formatted with `clang-format` (style file at the root).
-- Configure your editor to format on save.
-- Run `find . -name '*.cpp' -o -name '*.hpp' -o -name '*.c' -o -name '*.h' | xargs clang-format -i`
-  before pushing.
+- C/C++ code is auto-formatted with `clang-format` **18.1.8** (style file at the root). The
+  version is pinned: CI and `scripts/requirements.txt` install the same one, because two
+  clang-format versions do not always agree. Use the one from `.venv`, not your editor's.
+- Configure your editor to format on save with `.venv/Scripts/clang-format.exe`
+  (`.venv/bin/clang-format` on Linux).
+- Before pushing, run the same check as CI:
+  `find c_legacy libs src apps \( -name '*.c' -o -name '*.h' -o -name '*.cpp' -o -name '*.hpp' \) -exec .venv/Scripts/clang-format.exe --dry-run -Werror {} +`
 
 ## Branching
 
